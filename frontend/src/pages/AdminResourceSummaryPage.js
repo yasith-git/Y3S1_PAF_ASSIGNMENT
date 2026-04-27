@@ -93,7 +93,7 @@ function AdminResourceSummaryPage() {
                         style={{
                           ...styles.progressFill,
                           width: `${percentage}%`,
-                          backgroundColor: barColors[index % barColors.length]
+                          background: `linear-gradient(90deg, ${barColors[index % barColors.length]}66, ${barColors[index % barColors.length]})`
                         }}
                       />
                     </div>
@@ -365,8 +365,8 @@ const styles = {
   },
 
   progressTrack: {
-    height: "10px",
-    background: "rgba(255,255,255,0.08)",
+    height: "14px",
+    background: "rgba(255,255,255,0.07)",
     borderRadius: "999px",
     overflow: "hidden"
   },
@@ -374,7 +374,7 @@ const styles = {
   progressFill: {
     height: "100%",
     borderRadius: "999px",
-    transition: "width 0.4s ease"
+    transition: "width 0.6s cubic-bezier(0.4,0,0.2,1)"
   },
 
   topList: {

@@ -540,10 +540,26 @@
     padding: 20px;
 }
 
+/* Inline (non-blocking) analytics panel — replaces overlay */
+.incident-analytics-inline {
+    width: 100%;
+    margin-top: 24px;
+}
+
+.incident-analytics-modal-inline {
+    width: 100%;
+    background: rgba(10, 22, 40, 0.92);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    padding: 18px;
+    color: #f0f9ff;
+}
+
 .incident-analytics-modal {
     width: min(1120px, 96vw);
-    max-height: 90vh;
-    overflow: auto;
     background: rgba(10, 22, 40, 0.92);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);

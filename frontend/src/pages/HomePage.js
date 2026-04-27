@@ -207,7 +207,7 @@ function HomePage() {
                     {/* Badge */}
                     {isLoggedIn ? (
                         <div style={styles.welcomeBadge}>
-                            👋 Welcome back, {user?.username}
+                            Welcome back, {user?.username}
                         </div>
                     ) : (
                         <div style={styles.welcomeBadge}>
@@ -225,8 +225,7 @@ function HomePage() {
                             </defs>
                             <path d="M19 2 L34 10.5 L34 27.5 L19 36 L4 27.5 L4 10.5 Z" fill="url(#heroLogoG)"/>
                             <path d="M19 5 L31 12 L31 26 L19 33 L7 26 L7 12 Z" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="1"/>
-                            <path d="M12 26 L12 12 L19 22 L26 12 L26 26" stroke="white" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                            <circle cx="26" cy="10" r="2.5" fill="#7dd3fc" opacity="0.9"/>
+                            <path d="M12 26 L12 12 L26 26 L26 12" stroke="white" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
                         </svg>
                     </div>
                     <h1 style={styles.heroCampusName}>NovaCampus</h1>

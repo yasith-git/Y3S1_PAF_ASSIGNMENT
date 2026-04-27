@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
@@ -216,6 +216,13 @@ function AdminTicketManagementPage() {
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [showAnalytics, setShowAnalytics] = useState(false);
     const [trendRangeDays, setTrendRangeDays] = useState(7);
+    const analyticsRef = useRef(null);
+
+    useEffect(() => {
+        if (showAnalytics && analyticsRef.current) {
+            analyticsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [showAnalytics]);
     const categorySliceColors = ['#7c3aed', '#06b6d4', '#38bdf8', '#f59e0b', '#ef4444', '#3b82f6', '#a855f7', '#38bdf8', '#f97316'];
 
     const transitionOptions = useMemo(() => getNextStatuses(selectedTicket?.status), [selectedTicket]);
@@ -563,11 +570,187 @@ function AdminTicketManagementPage() {
                     <button
                         type="button"
                         className="incident-btn-secondary incident-btn-analytics"
-                        onClick={() => setShowAnalytics(true)}
+                        onClick={() => setShowAnalytics((prev) => !prev)}
                     >
-                        View Analytics Summary
+                        {showAnalytics ? 'Hide Analytics' : 'View Analytics Summary'}
                     </button>
                 </div>
+
+                {showAnalytics ? (
+                    <div ref={analyticsRef} className="incident-analytics-inline">
+                        <div className="incident-analytics-modal-inline">
+                            <div className="incident-analytics-header">
+                                <div>
+                                    <h2 className="incident-section-title" style={{ marginBottom: '2px' }}>Analytics Summary</h2>
+                                    <div className="incident-meta">Visual insights for currently loaded admin tickets</div>
+                                </div>
+                                <div className="incident-actions" style={{ marginTop: 0 }}>
+                                    <select
+                                        className="incident-select incident-analytics-range"
+                                        value={trendRangeDays}
+                                        onChange={(event) => setTrendRangeDays(Number(event.target.value))}
+                                    >
+                                        <option value={7}>Last 7 days</option>
+                                        <option value={30}>Last 30 days</option>
+                                    </select>
+                                    <button type="button" className="incident-btn-primary" onClick={downloadAnalyticsPdf}>
+                                        Download PDF
+                                    </button>
+                                    <button type="button" className="incident-btn-danger incident-btn-analytics-close" onClick={() => setShowAnalytics(false)}>
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="incident-analytics-kpi-grid">
+                                <div className="incident-analytics-kpi-card kpi-total"><strong>Total Tickets</strong><div>{analytics.totalTickets}</div></div>
+                                <div className="incident-analytics-kpi-card kpi-open"><strong>Open Tickets</strong><div>{analytics.statusCounts.OPEN || 0}</div></div>
+                                <div className="incident-analytics-kpi-card kpi-progress"><strong>In Progress</strong><div>{analytics.statusCounts.IN_PROGRESS || 0}</div></div>
+                                <div className="incident-analytics-kpi-card kpi-resolved"><strong>Resolved</strong><div>{analytics.statusCounts.RESOLVED || 0}</div></div>
+                                <div className="incident-analytics-kpi-card kpi-rejected"><strong>Rejected</strong><div>{analytics.statusCounts.REJECTED || 0}</div></div>
+                                <div className="incident-analytics-kpi-card kpi-resolution-rate"><strong>Resolution Rate</strong><div>{analytics.resolutionRate.toFixed(1)}%</div></div>
+                                <div className="incident-analytics-kpi-card kpi-rejection-rate"><strong>Rejection Rate</strong><div>{analytics.rejectionRate.toFixed(1)}%</div></div>
+                                <div className="incident-analytics-kpi-card kpi-avg-time"><strong>Avg Resolution Time</strong><div>{analytics.avgResolutionHours.toFixed(1)} h</div></div>
+                            </div>
+
+                            <div className="incident-analytics-grid">
+                                <div className="incident-helper-box">
+                                    <div className="incident-helper-title">Tickets By Status</div>
+                                    {analytics.statusChart.map((item) => {
+                                        const max = Math.max(1, ...analytics.statusChart.map((entry) => entry.value));
+                                        const width = (item.value / max) * 100;
+                                        return (
+                                            <div key={item.label} className="incident-analytics-bar-row">
+                                                <span>{item.label}</span>
+                                                <div className="incident-analytics-bar-track">
+                                                    <div
+                                                        className="incident-analytics-bar-fill"
+                                                        style={{
+                                                            width: `${width}%`,
+                                                            background: getStatusBarColor(item.label)
+                                                        }}
+                                                    />
+                                                </div>
+                                                <strong>{item.value}</strong>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="incident-helper-box">
+                                    <div className="incident-helper-title">Tickets By Priority</div>
+                                    {analytics.priorityChart.map((item) => {
+                                        const max = Math.max(1, ...analytics.priorityChart.map((entry) => entry.value));
+                                        const width = (item.value / max) * 100;
+                                        return (
+                                            <div key={item.label} className="incident-analytics-bar-row">
+                                                <span>{item.label}</span>
+                                                <div className="incident-analytics-bar-track">
+                                                    <div
+                                                        className="incident-analytics-bar-fill"
+                                                        style={{
+                                                            width: `${width}%`,
+                                                            background: getPriorityBarColor(item.label)
+                                                        }}
+                                                    />
+                                                </div>
+                                                <strong>{item.value}</strong>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="incident-helper-box">
+                                    <div className="incident-helper-title">Tickets By Category</div>
+                                    {categoryPie.total === 0 ? (
+                                        <div className="incident-meta">No category data in current selection.</div>
+                                    ) : (
+                                        <div className="incident-analytics-pie-layout">
+                                            <svg className="incident-analytics-pie-chart" viewBox="0 0 176 176" role="img" aria-label="Tickets by category pie chart">
+                                                <circle cx="88" cy="88" r="70" fill="#eef2ff" />
+                                                {categoryPie.slices.map((slice) => (
+                                                    slice.isFullCircle ? (
+                                                        <circle
+                                                            key={slice.label}
+                                                            cx="88"
+                                                            cy="88"
+                                                            r="70"
+                                                            fill={slice.color}
+                                                        />
+                                                    ) : (
+                                                        <path
+                                                            key={slice.label}
+                                                            d={slice.path}
+                                                            fill={slice.color}
+                                                            stroke="#ffffff"
+                                                            strokeWidth="1"
+                                                        />
+                                                    )
+                                                ))}
+                                                <circle cx="88" cy="88" r="37" fill="#ffffff" />
+                                                <text x="88" y="85" textAnchor="middle" className="incident-analytics-pie-center-label">Total</text>
+                                                <text x="88" y="103" textAnchor="middle" className="incident-analytics-pie-center-value">{categoryPie.total}</text>
+                                            </svg>
+                                            <div className="incident-analytics-pie-legend">
+                                                {categoryPie.slices.map((slice) => (
+                                                    <div key={slice.label} className="incident-analytics-pie-legend-item">
+                                                        <span className="incident-analytics-pie-dot" style={{ backgroundColor: slice.color }} />
+                                                        <span>{slice.label}</span>
+                                                        <strong>{slice.value} ({slice.percentage.toFixed(1)}%)</strong>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="incident-helper-box">
+                                    <div className="incident-helper-title">Technician Workload</div>
+                                    {analytics.technicianWorkload.length === 0 ? (
+                                        <div className="incident-meta">No technician assignments in current data.</div>
+                                    ) : analytics.technicianWorkload.map((item) => {
+                                        const max = Math.max(1, ...analytics.technicianWorkload.map((entry) => entry.value));
+                                        const width = (item.value / max) * 100;
+                                        return (
+                                            <div key={item.label} className="incident-analytics-bar-row">
+                                                <span>{item.label}</span>
+                                                <div className="incident-analytics-bar-track">
+                                                    <div className="incident-analytics-bar-fill technician" style={{ width: `${width}%` }} />
+                                                </div>
+                                                <strong>{item.value}</strong>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="incident-helper-box" style={{ marginTop: '12px' }}>
+                                <div className="incident-helper-title">Daily Ticket Trend ({trendRangeDays} Days)</div>
+                                <svg className="incident-trend-chart" viewBox="0 0 560 210" role="img" aria-label="Daily ticket trend">
+                                    <line x1="24" y1="188" x2="536" y2="188" stroke="rgba(240,249,255,0.75)" strokeWidth="1" />
+                                    <polyline
+                                        fill="none"
+                                        stroke="#0ea5e9"
+                                        strokeWidth="3"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        points={trendPath}
+                                    />
+                                    {analytics.trendBuckets.map((point, index) => {
+                                        const maxValue = Math.max(1, ...analytics.trendBuckets.map((entry) => entry.value));
+                                        const x = 24 + ((analytics.trendBuckets.length > 1 ? 512 / (analytics.trendBuckets.length - 1) : 0) * index);
+                                        const y = 22 + 166 * (1 - point.value / maxValue);
+                                        return <circle key={`${point.key}-${point.value}`} cx={x} cy={y} r="3" fill="#0ea5e9" />;
+                                    })}
+                                </svg>
+                                <div className="incident-analytics-trend-labels">
+                                    {analytics.trendBuckets.map((point) => (
+                                        <span key={point.key}>{point.label} ({point.value})</span>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
 
                 <div className="incident-card" style={{ marginBottom: '14px' }}>
                     <div className="incident-grid">
@@ -802,183 +985,6 @@ function AdminTicketManagementPage() {
                     </div>
                 </div>
 
-                {showAnalytics ? (
-                    <div className="incident-analytics-overlay" onClick={() => setShowAnalytics(false)}>
-                        <div className="incident-analytics-modal" onClick={(event) => event.stopPropagation()}>
-                            <div className="incident-analytics-header">
-                                <div>
-                                    <h2 className="incident-section-title" style={{ marginBottom: '2px' }}>Analytics Summary</h2>
-                                    <div className="incident-meta">Visual insights for currently loaded admin tickets</div>
-                                </div>
-                                <div className="incident-actions" style={{ marginTop: 0 }}>
-                                    <select
-                                        className="incident-select incident-analytics-range"
-                                        value={trendRangeDays}
-                                        onChange={(event) => setTrendRangeDays(Number(event.target.value))}
-                                    >
-                                        <option value={7}>Last 7 days</option>
-                                        <option value={30}>Last 30 days</option>
-                                    </select>
-                                    <button type="button" className="incident-btn-primary" onClick={downloadAnalyticsPdf}>
-                                        Download PDF
-                                    </button>
-                                    <button type="button" className="incident-btn-danger incident-btn-analytics-close" onClick={() => setShowAnalytics(false)}>
-                                        Close
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="incident-analytics-kpi-grid">
-                                <div className="incident-analytics-kpi-card kpi-total"><strong>Total Tickets</strong><div>{analytics.totalTickets}</div></div>
-                                <div className="incident-analytics-kpi-card kpi-open"><strong>Open Tickets</strong><div>{analytics.statusCounts.OPEN || 0}</div></div>
-                                <div className="incident-analytics-kpi-card kpi-progress"><strong>In Progress</strong><div>{analytics.statusCounts.IN_PROGRESS || 0}</div></div>
-                                <div className="incident-analytics-kpi-card kpi-resolved"><strong>Resolved</strong><div>{analytics.statusCounts.RESOLVED || 0}</div></div>
-                                <div className="incident-analytics-kpi-card kpi-rejected"><strong>Rejected</strong><div>{analytics.statusCounts.REJECTED || 0}</div></div>
-                                <div className="incident-analytics-kpi-card kpi-resolution-rate"><strong>Resolution Rate</strong><div>{analytics.resolutionRate.toFixed(1)}%</div></div>
-                                <div className="incident-analytics-kpi-card kpi-rejection-rate"><strong>Rejection Rate</strong><div>{analytics.rejectionRate.toFixed(1)}%</div></div>
-                                <div className="incident-analytics-kpi-card kpi-avg-time"><strong>Avg Resolution Time</strong><div>{analytics.avgResolutionHours.toFixed(1)} h</div></div>
-                            </div>
-
-                            <div className="incident-analytics-grid">
-                                <div className="incident-helper-box">
-                                    <div className="incident-helper-title">Tickets By Status</div>
-                                    {analytics.statusChart.map((item) => {
-                                        const max = Math.max(1, ...analytics.statusChart.map((entry) => entry.value));
-                                        const width = (item.value / max) * 100;
-                                        return (
-                                            <div key={item.label} className="incident-analytics-bar-row">
-                                                <span>{item.label}</span>
-                                                <div className="incident-analytics-bar-track">
-                                                    <div
-                                                        className="incident-analytics-bar-fill"
-                                                        style={{
-                                                            width: `${width}%`,
-                                                            background: getStatusBarColor(item.label)
-                                                        }}
-                                                    />
-                                                </div>
-                                                <strong>{item.value}</strong>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                <div className="incident-helper-box">
-                                    <div className="incident-helper-title">Tickets By Priority</div>
-                                    {analytics.priorityChart.map((item) => {
-                                        const max = Math.max(1, ...analytics.priorityChart.map((entry) => entry.value));
-                                        const width = (item.value / max) * 100;
-                                        return (
-                                            <div key={item.label} className="incident-analytics-bar-row">
-                                                <span>{item.label}</span>
-                                                <div className="incident-analytics-bar-track">
-                                                    <div
-                                                        className="incident-analytics-bar-fill"
-                                                        style={{
-                                                            width: `${width}%`,
-                                                            background: getPriorityBarColor(item.label)
-                                                        }}
-                                                    />
-                                                </div>
-                                                <strong>{item.value}</strong>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-
-                                <div className="incident-helper-box">
-                                    <div className="incident-helper-title">Tickets By Category</div>
-                                    {categoryPie.total === 0 ? (
-                                        <div className="incident-meta">No category data in current selection.</div>
-                                    ) : (
-                                        <div className="incident-analytics-pie-layout">
-                                            <svg className="incident-analytics-pie-chart" viewBox="0 0 176 176" role="img" aria-label="Tickets by category pie chart">
-                                                <circle cx="88" cy="88" r="70" fill="#eef2ff" />
-                                                {categoryPie.slices.map((slice) => (
-                                                    slice.isFullCircle ? (
-                                                        <circle
-                                                            key={slice.label}
-                                                            cx="88"
-                                                            cy="88"
-                                                            r="70"
-                                                            fill={slice.color}
-                                                        />
-                                                    ) : (
-                                                        <path
-                                                            key={slice.label}
-                                                            d={slice.path}
-                                                            fill={slice.color}
-                                                            stroke="#ffffff"
-                                                            strokeWidth="1"
-                                                        />
-                                                    )
-                                                ))}
-                                                <circle cx="88" cy="88" r="37" fill="#ffffff" />
-                                                <text x="88" y="85" textAnchor="middle" className="incident-analytics-pie-center-label">Total</text>
-                                                <text x="88" y="103" textAnchor="middle" className="incident-analytics-pie-center-value">{categoryPie.total}</text>
-                                            </svg>
-
-                                            <div className="incident-analytics-pie-legend">
-                                                {categoryPie.slices.map((slice) => (
-                                                    <div key={slice.label} className="incident-analytics-pie-legend-item">
-                                                        <span className="incident-analytics-pie-dot" style={{ backgroundColor: slice.color }} />
-                                                        <span>{slice.label}</span>
-                                                        <strong>{slice.value} ({slice.percentage.toFixed(1)}%)</strong>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="incident-helper-box">
-                                    <div className="incident-helper-title">Technician Workload</div>
-                                    {analytics.technicianWorkload.length === 0 ? (
-                                        <div className="incident-meta">No technician assignments in current data.</div>
-                                    ) : analytics.technicianWorkload.map((item) => {
-                                        const max = Math.max(1, ...analytics.technicianWorkload.map((entry) => entry.value));
-                                        const width = (item.value / max) * 100;
-                                        return (
-                                            <div key={item.label} className="incident-analytics-bar-row">
-                                                <span>{item.label}</span>
-                                                <div className="incident-analytics-bar-track">
-                                                    <div className="incident-analytics-bar-fill technician" style={{ width: `${width}%` }} />
-                                                </div>
-                                                <strong>{item.value}</strong>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            <div className="incident-helper-box" style={{ marginTop: '12px' }}>
-                                <div className="incident-helper-title">Daily Ticket Trend ({trendRangeDays} Days)</div>
-                                <svg className="incident-trend-chart" viewBox="0 0 560 210" role="img" aria-label="Daily ticket trend">
-                                    <line x1="24" y1="188" x2="536" y2="188" stroke="rgba(240,249,255,0.75)" strokeWidth="1" />
-                                    <polyline
-                                        fill="none"
-                                        stroke="#0ea5e9"
-                                        strokeWidth="3"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        points={trendPath}
-                                    />
-                                    {analytics.trendBuckets.map((point, index) => {
-                                        const maxValue = Math.max(1, ...analytics.trendBuckets.map((entry) => entry.value));
-                                        const x = 24 + ((analytics.trendBuckets.length > 1 ? 512 / (analytics.trendBuckets.length - 1) : 0) * index);
-                                        const y = 22 + 166 * (1 - point.value / maxValue);
-                                        return <circle key={`${point.key}-${point.value}`} cx={x} cy={y} r="3" fill="#0ea5e9" />;
-                                    })}
-                                </svg>
-                                <div className="incident-analytics-trend-labels">
-                                    {analytics.trendBuckets.map((point) => (
-                                        <span key={point.key}>{point.label} ({point.value})</span>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                ) : null}
             </div>
         </div>
     );

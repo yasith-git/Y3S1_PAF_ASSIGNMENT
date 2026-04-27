@@ -412,7 +412,7 @@ function AdminUserSummaryPage() {
   const renderChart = () => {
     let data = [];
     let title = "";
-    
+
     switch(activeChart) {
       case "role":
         data = roleChartData;
@@ -434,71 +434,84 @@ function AdminUserSummaryPage() {
     const maxValue = Math.max(...data.map(d => d.value), 1);
 
     return (
-      <div style={styles.chartContainer}>
+      <div>
         <h3 style={styles.chartTitle}>{title}</h3>
-        <div style={styles.barChart}>
-          {data.map((item, index) => (
-            <div key={index} style={styles.barChartItem}>
-              <div style={styles.barChartLabel}>
-                <span style={{...styles.barColorDot, backgroundColor: item.color}}></span>
-                <span>{item.label}</span>
-                <span style={styles.barChartValue}>{item.value} users</span>
-              </div>
-              <div style={styles.barChartBarWrapper}>
-                <div 
-                  style={{
-                    ...styles.barChartBar,
-                    width: `${(item.value / maxValue) * 100}%`,
-                    backgroundColor: item.color
-                  }}
-                >
-                  <span style={styles.barChartPercentage}>{item.percentage.toFixed(1)}%</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        
-        <div style={styles.pieChartContainer}>
-          <svg viewBox="0 0 200 200" style={styles.pieChart}>
-            {data.reduce((acc, item, index) => {
-              const startAngle = acc.angle;
-              const angle = (item.value / stats.totalUsers) * 360;
-              const endAngle = startAngle + angle;
-              const x1 = 100 + 80 * Math.cos((startAngle * Math.PI) / 180);
-              const y1 = 100 + 80 * Math.sin((startAngle * Math.PI) / 180);
-              const x2 = 100 + 80 * Math.cos((endAngle * Math.PI) / 180);
-              const y2 = 100 + 80 * Math.sin((endAngle * Math.PI) / 180);
-              const largeArc = angle > 180 ? 1 : 0;
-              
-              acc.elements.push(
-                <path
-                  key={index}
-                  d={`M 100 100 L ${x1} ${y1} A 80 80 0 ${largeArc} 1 ${x2} ${y2} Z`}
-                  fill={item.color}
-                  stroke="#fff"
-                  strokeWidth="2"
-                />
-              );
-              acc.angle = endAngle;
-              return acc;
-            }, { elements: [], angle: 0 }).elements}
-            <circle cx="100" cy="100" r="40" fill="#fff" />
-            <text x="100" y="95" textAnchor="middle" fontSize="12" fontWeight="700" fill="rgba(240,249,255,0.5)">
-              Total
-            </text>
-            <text x="100" y="115" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#3b82f6">
-              {stats.totalUsers}
-            </text>
-          </svg>
-          <div style={styles.pieChartLegend}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '32px', alignItems: 'center' }}>
+
+          {/* ── Bar Chart ── */}
+          <div>
             {data.map((item, index) => (
-              <div key={index} style={styles.legendItem}>
-                <span style={{...styles.legendColor, backgroundColor: item.color}}></span>
-                <span style={styles.legendText}>{item.label}: {item.value}</span>
+              <div key={index} style={{ marginBottom: '18px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <span style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: item.color, display: 'inline-block', flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.875rem', color: 'rgba(240,249,255,0.85)', fontWeight: '600', flex: 1 }}>{item.label}</span>
+                  <span style={{ fontSize: '0.82rem', fontWeight: '700', color: '#f0f9ff' }}>
+                    {item.value} <span style={{ fontSize: '0.72rem', color: 'rgba(240,249,255,0.4)', fontWeight: '500' }}>users</span>
+                  </span>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '10px', overflow: 'hidden', height: '48px' }}>
+                  <div style={{
+                    width: `${(item.value / maxValue) * 100}%`,
+                    height: '100%',
+                    background: `linear-gradient(90deg, ${item.color}66, ${item.color})`,
+                    borderRadius: '10px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    paddingRight: '14px',
+                    transition: 'width 0.6s cubic-bezier(0.4,0,0.2,1)',
+                    minWidth: item.value > 0 ? '56px' : '0',
+                  }}>
+                    <span style={{ color: '#fff', fontSize: '0.82rem', fontWeight: '700' }}>{item.percentage.toFixed(1)}%</span>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
+
+          {/* ── Donut Chart ── */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+            <svg viewBox="0 0 240 240" style={{ width: '210px', height: '210px', overflow: 'visible' }}>
+              {data.reduce((acc, item, index) => {
+                const startAngle = acc.angle - 90;
+                const sliceAngle = (item.value / stats.totalUsers) * 360;
+                const endAngle = startAngle + sliceAngle;
+                const r = 95;
+                const x1 = 120 + r * Math.cos((startAngle * Math.PI) / 180);
+                const y1 = 120 + r * Math.sin((startAngle * Math.PI) / 180);
+                const x2 = 120 + r * Math.cos((endAngle * Math.PI) / 180);
+                const y2 = 120 + r * Math.sin((endAngle * Math.PI) / 180);
+                const largeArc = sliceAngle > 180 ? 1 : 0;
+                acc.elements.push(
+                  <path
+                    key={index}
+                    d={`M 120 120 L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`}
+                    fill={item.color}
+                    stroke="rgba(4,9,15,0.9)"
+                    strokeWidth="3"
+                  />
+                );
+                acc.angle += sliceAngle;
+                return acc;
+              }, { elements: [], angle: 0 }).elements}
+              {/* Donut hole */}
+              <circle cx="120" cy="120" r="58" fill="#04090F" />
+              <text x="120" y="114" textAnchor="middle" fontSize="12" fontWeight="700" fill="rgba(240,249,255,0.5)">Total</text>
+              <text x="120" y="137" textAnchor="middle" fontSize="24" fontWeight="800" fill="#38bdf8">{stats.totalUsers}</text>
+            </svg>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', maxWidth: '220px' }}>
+              {data.map((item, index) => (
+                <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ width: '14px', height: '14px', borderRadius: '4px', backgroundColor: item.color, flexShrink: 0, display: 'inline-block' }} />
+                    <span style={{ fontSize: '0.84rem', color: 'rgba(240,249,255,0.7)' }}>{item.label}</span>
+                  </div>
+                  <span style={{ fontSize: '0.84rem', fontWeight: '700', color: '#f0f9ff' }}>{item.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
         </div>
       </div>
     );
@@ -920,21 +933,6 @@ function AdminUserSummaryPage() {
           @keyframes spin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
-          }
-          
-          @keyframes slideIn {
-            from {
-              opacity: 0;
-              transform: translateY(20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-          
-          * {
-            animation: slideIn 0.3s ease-out;
           }
         `}
       </style>
